@@ -1,6 +1,6 @@
 // Estante de libros
 
-function Estante({ lomos, etiqueta }) {
+const Estante = ({ lomos, etiqueta }) => {
   return (
     <div className="mw-100">
       <ul

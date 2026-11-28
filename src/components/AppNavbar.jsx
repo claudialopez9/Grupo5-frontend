@@ -1,16 +1,9 @@
 import { Container, Navbar, Nav, Button } from 'react-bootstrap'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 
-function AppNavbar({ usuario, salir }) {
-  const navigate = useNavigate()
-
+const AppNavbar = ({ usuario, salir }) => {
   const esBibliotecario = usuario?.rol === 'bibliotecario'
   const esAlumno = usuario?.rol === 'alumno'
-
-  function manejarSalida() {
-    salir()
-    navigate('/')
-  }
 
   return (
     <Navbar expand="md" bg="dark" data-bs-theme="dark" sticky="top" collapseOnSelect className="border-bottom py-2">
@@ -55,10 +48,12 @@ function AppNavbar({ usuario, salir }) {
                   Hola, <strong className="text-white">{usuario.nombre}</strong>
                 </Navbar.Text>
                 <Button
+                  as={Link}
+                  to="/"
                   variant="outline-light"
                   size="sm"
                   className="ms-md-3 my-2 my-md-0 align-self-start align-self-md-center"
-                  onClick={manejarSalida}
+                  onClick={salir}
                 >
                   Salir
                 </Button>

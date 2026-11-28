@@ -1,5 +1,8 @@
+// Categorías de los libros de la biblioteca
+export const categorias = ['Programación', 'Ingeniería', 'Matemática', 'Bases de datos', 'Sistemas', 'Física']
+
 // Color de cada categoría (tapas, lomos y franjas de color)
-export const coloresCategoria = {
+const coloresCategoria = {
   Programación: '#3451C7',
   Ingeniería: '#B8480B',
   Matemática: '#0E7C62',
@@ -8,9 +11,7 @@ export const coloresCategoria = {
   Física: '#B03A61',
 }
 
-// Color para libros sin categoría conocida (por ejemplo, resultados de Open Library)
-const COLOR_SIN_CATEGORIA = '#3A3C42'
-
-export function colorDeCategoria(categoria) {
-  return coloresCategoria[categoria] || COLOR_SIN_CATEGORIA
+// Devuelve el color de una categoría, o un gris si no la conoce (por ejemplo, libros de Open Library)
+export const colorDeCategoria = (categoria) => {
+  return coloresCategoria[categoria] || '#3A3C42'
 }

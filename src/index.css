@@ -58,11 +58,6 @@
 }
 
 /* Tamaños fijos chicos que Bootstrap no trae como utilidad */
-.punto-ejemplar {
-  width: 0.75rem;
-  height: 0.75rem;
-}
-
 .lomo-mini {
   width: 0.5rem;
   height: 2.25rem;

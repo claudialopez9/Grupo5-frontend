@@ -1,29 +1,53 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Container, Row, Col, Form, Button } from 'react-bootstrap'
-import { Link, Navigate } from 'react-router-dom'
-import useSEO from '../hooks/useSEO'
-import { avisarExito, mostrarError } from '../utils/alertas'
+import { Link } from 'react-router-dom'
+import Swal from 'sweetalert2'
 
-function Ingresar({ usuario, ingresar }) {
-  useSEO('Ingresar', 'Ingresá a BiblioFRT con tu número de legajo o con el usuario de la biblioteca.')
-
+const Ingresar = ({ usuario, ingresar }) => {
   const [nombreUsuario, setNombreUsuario] = useState('')
   const [password, setPassword] = useState('')
 
-  // Si hay alguien logueado (recién ingresó o ya estaba), lo mandamos a su página según el rol
-  if (usuario) return <Navigate to={usuario.rol === 'bibliotecario' ? '/panel' : '/mi-biblioteca'} replace />
+  // Título de la pestaña del navegador
+  useEffect(() => {
+    document.title = 'Ingresar | BiblioFRT'
+  }, [])
 
-  function manejarEnvio(e) {
-    e.preventDefault()
+  const manejarEnvio = (event) => {
+    event.preventDefault()
     const sesion = ingresar(nombreUsuario, password)
 
     if (!sesion) {
-      mostrarError('No pudimos ingresar', 'El usuario o la contraseña no coinciden. Revisalos e intentá de nuevo.')
+      Swal.fire({
+        icon: 'error',
+        title: 'No pudimos ingresar',
+        text: 'El usuario o la contraseña no coinciden. Revisalos e intentá de nuevo.',
+        confirmButtonText: 'Entendido',
+      })
       return
     }
 
-    // Al cambiar el usuario, el componente se vuelve a dibujar y el <Navigate> de arriba hace la redirección
-    avisarExito(`¡Hola, ${sesion.nombre}!`, 'Ingresaste a BiblioFRT.')
+    Swal.fire({
+      icon: 'success',
+      title: `¡Hola, ${sesion.nombre}!`,
+      text: 'Ingresaste a BiblioFRT.',
+      confirmButtonText: 'Entendido',
+    })
+  }
+
+  // Si ya hay alguien logueado, en lugar del formulario se muestra un botón para ir a su página
+  if (usuario) {
+    const esBibliotecario = usuario.rol === 'bibliotecario'
+    return (
+      <section className="bg-body-tertiary">
+        <Container className="py-5">
+          <h1 className="titulo-principal display-5 fw-bold mb-3">¡Hola, {usuario.nombre}!</h1>
+          <p className="lead mb-4">Ya ingresaste a BiblioFRT.</p>
+          <Button as={Link} to={esBibliotecario ? '/panel' : '/mi-biblioteca'} variant="dark" size="lg">
+            {esBibliotecario ? 'Ir al panel' : 'Ir a Mi biblioteca'}
+          </Button>
+        </Container>
+      </section>
+    )
   }
 
   return (
@@ -43,7 +67,7 @@ function Ingresar({ usuario, ingresar }) {
                   autoComplete="username"
                   placeholder="Tu número de legajo"
                   value={nombreUsuario}
-                  onChange={(e) => setNombreUsuario(e.target.value)}
+                  onChange={(event) => setNombreUsuario(event.target.value)}
                 />
               </Form.Group>
 
@@ -55,7 +79,7 @@ function Ingresar({ usuario, ingresar }) {
                   minLength={4}
                   autoComplete="current-password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(event) => setPassword(event.target.value)}
                 />
               </Form.Group>
 

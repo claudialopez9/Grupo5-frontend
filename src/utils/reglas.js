@@ -7,7 +7,7 @@ export const MAXIMO_PRESTAMOS = 3
 
 // Revisa si un alumno puede llevarse un libro.
 // Devuelve el motivo si no se puede, o null si está todo bien
-export function validarPrestamo(libros, prestamos, alumnoId, libroId) {
+export const validarPrestamo = (libros, prestamos, alumnoId, libroId) => {
   const libro = libros.find((l) => l.id === libroId)
   if (!libro) return 'No encontramos ese libro.'
   if (libro.disponibles === 0) return 'No quedan ejemplares disponibles de este libro.'
@@ -26,7 +26,7 @@ export function validarPrestamo(libros, prestamos, alumnoId, libroId) {
 }
 
 // Arma los datos que guardamos de la persona que ingresó
-export function armarSesion(usuario, alumno) {
+export const armarSesion = (usuario, alumno) => {
   return {
     id: usuario.id,
     usuario: usuario.usuario,

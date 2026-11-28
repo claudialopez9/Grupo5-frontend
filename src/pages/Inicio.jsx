@@ -1,7 +1,7 @@
+import { useEffect } from 'react'
 import { Container, Row, Col, Button, ListGroup } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 import Estante from '../components/Estante'
-import useSEO from '../hooks/useSEO'
 import { colorDeCategoria } from '../data/categorias'
 
 // Accesos que se muestran según quién ingresó
@@ -50,8 +50,11 @@ const botonSecundarioPorRol = {
   bibliotecario: { texto: 'Ir al panel', ruta: '/panel' },
 }
 
-function Inicio({ libros, usuario }) {
-  useSEO('Inicio', 'BiblioFRT, el sistema de gestión de la biblioteca de la UTN FRT: catálogo, préstamos y alumnos.')
+const Inicio = ({ libros, usuario }) => {
+  // Título de la pestaña del navegador
+  useEffect(() => {
+    document.title = 'Inicio | BiblioFRT'
+  }, [])
 
   // Si no hay nadie logueado, se usa "visitante"
   const rol = usuario ? usuario.rol : 'visitante'
