@@ -6,21 +6,22 @@ export const CLAVE_LIBROS = 'bibliofrt-libros'
 export const CLAVE_SESION = 'bibliofrt-sesion'
 
 // Lee algo guardado, o devuelve null si no hay nada
-export function leerGuardado(clave) {
+export const leerGuardado = (clave) => {
   const guardado = localStorage.getItem(clave)
-  return guardado ? JSON.parse(guardado) : null
+  if (!guardado) return null
+  return JSON.parse(guardado)
 }
 
 // Guarda cualquier dato convertido a texto
-export function guardar(clave, valor) {
+export const guardar = (clave, valor) => {
   localStorage.setItem(clave, JSON.stringify(valor))
 }
 
-export function borrar(clave) {
+export const borrar = (clave) => {
   localStorage.removeItem(clave)
 }
 
 // Alumnos y usuarios que se registraron desde la página
-export function leerRegistros() {
-  return leerGuardado(CLAVE_REGISTROS) ?? { alumnos: [], usuarios: [] }
+export const leerRegistros = () => {
+  return leerGuardado(CLAVE_REGISTROS) || { alumnos: [], usuarios: [] }
 }

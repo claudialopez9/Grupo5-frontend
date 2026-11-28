@@ -1,7 +1,7 @@
+import { useEffect } from 'react'
 import { Container, Row, Col, Button } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 import Estante from '../components/Estante'
-import useSEO from '../hooks/useSEO'
 import { colorDeCategoria } from '../data/categorias'
 
 // Estante con un hueco: "falta" la página que se buscaba
@@ -12,8 +12,11 @@ const lomos = [
   { id: 4, color: colorDeCategoria('Física'), alto: 220, ancho: 56 },
 ]
 
-function NotFound() {
-  useSEO('Página no encontrada', 'La página que buscás no existe en BiblioFRT.')
+const NotFound = () => {
+  // Título de la pestaña del navegador
+  useEffect(() => {
+    document.title = 'Página no encontrada | BiblioFRT'
+  }, [])
 
   return (
     <Container className="py-5 my-lg-4">

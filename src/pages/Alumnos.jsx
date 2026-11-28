@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Container, Row, Col, Form } from 'react-bootstrap'
 import AlumnosCard from '../components/AlumnosCard'
 import { estaEnPoder } from '../utils/fechas'
-import useSEO from '../hooks/useSEO'
 
-function Alumnos({ alumnos, prestamos }) {
-  useSEO('Alumnos', 'Listado de alumnos registrados en la biblioteca de la UTN y sus préstamos activos.')
+const Alumnos = ({ alumnos, prestamos }) => {
+  // Título de la pestaña del navegador
+  useEffect(() => {
+    document.title = 'Alumnos | BiblioFRT'
+  }, [])
 
   const [busqueda, setBusqueda] = useState('')
   const texto = busqueda.trim().toLowerCase()
@@ -15,7 +17,7 @@ function Alumnos({ alumnos, prestamos }) {
   )
 
   // Cuenta los préstamos de un alumno que todavía no devolvió
-  function contarActivos(alumnoId) {
+  const contarActivos = (alumnoId) => {
     return prestamos.filter((p) => p.alumnoId === alumnoId && estaEnPoder(p)).length
   }
 
@@ -35,7 +37,7 @@ function Alumnos({ alumnos, prestamos }) {
                   className="border-2 border-dark rounded-3"
                   placeholder="Ej.: Gómez o 45012"
                   value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
+                  onChange={(event) => setBusqueda(event.target.value)}
                 />
               </Form.Group>
             </Col>

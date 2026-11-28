@@ -1,5 +1,5 @@
+import { useEffect } from 'react'
 import { Container, Row, Col } from 'react-bootstrap'
-import useSEO from '../hooks/useSEO'
 import { colorDeCategoria } from '../data/categorias'
 
 const bloques = [
@@ -32,11 +32,11 @@ const integrantes = [
   { nombre: 'Claudia Lopez', foto: '/img/clau.jpeg' },
 ]
 
-function SobreNosotros() {
-  useSEO(
-    'Sobre nosotros',
-    'Conocé al equipo que desarrolla BiblioFRT, el sistema de gestión de la biblioteca de la UTN Facultad Regional Tucumán.'
-  )
+const SobreNosotros = () => {
+  // Título de la pestaña del navegador
+  useEffect(() => {
+    document.title = 'Sobre nosotros | BiblioFRT'
+  }, [])
 
   return (
     <>

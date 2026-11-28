@@ -1,6 +1,6 @@
 import { Container } from 'react-bootstrap'
 
-function Footer() {
+const Footer = () => {
   const anio = new Date().getFullYear()
 
   return (

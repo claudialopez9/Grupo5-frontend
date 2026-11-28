@@ -1,24 +1,24 @@
 import { useState } from 'react'
 import { Modal, Form, Button } from 'react-bootstrap'
 
-function ModalPrestamo({ show, onHide, alumnos, libros, onRegistrar }) {
+const ModalPrestamo = ({ show, onHide, alumnos, libros, onRegistrar }) => {
   const [alumnoId, setAlumnoId] = useState('')
   const [libroId, setLibroId] = useState('')
 
   const librosDisponibles = libros.filter((libro) => libro.disponibles > 0)
 
-  function limpiar() {
+  const limpiar = () => {
     setAlumnoId('')
     setLibroId('')
   }
 
-  function cerrar() {
+  const cerrar = () => {
     limpiar()
     onHide()
   }
 
-  function manejarEnvio(e) {
-    e.preventDefault()
+  const manejarEnvio = (event) => {
+    event.preventDefault()
     const registrado = onRegistrar(Number(alumnoId), Number(libroId))
     if (registrado) limpiar()
   }
@@ -39,7 +39,7 @@ function ModalPrestamo({ show, onHide, alumnos, libros, onRegistrar }) {
 
           <Form.Group className="mb-3" controlId="prestamo-alumno">
             <Form.Label className="fw-semibold">Alumno</Form.Label>
-            <Form.Select required value={alumnoId} onChange={(e) => setAlumnoId(e.target.value)}>
+            <Form.Select required value={alumnoId} onChange={(event) => setAlumnoId(event.target.value)}>
               <option value="">Elegí un alumno</option>
               {alumnos.map((alumno) => (
                 <option key={alumno.id} value={alumno.id}>
@@ -51,7 +51,7 @@ function ModalPrestamo({ show, onHide, alumnos, libros, onRegistrar }) {
 
           <Form.Group controlId="prestamo-libro">
             <Form.Label className="fw-semibold">Libro</Form.Label>
-            <Form.Select required value={libroId} onChange={(e) => setLibroId(e.target.value)}>
+            <Form.Select required value={libroId} onChange={(event) => setLibroId(event.target.value)}>
               <option value="">Elegí un libro</option>
               {librosDisponibles.map((libro) => (
                 <option key={libro.id} value={libro.id}>

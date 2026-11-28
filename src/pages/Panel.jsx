@@ -1,42 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Container, Row, Col, Button } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
+import Swal from 'sweetalert2'
 import ModalPrestamo from '../components/ModalPrestamo'
 import LomoCategoria from '../components/LomoCategoria'
-import useSEO from '../hooks/useSEO'
-import { formatearFecha, diasHasta, estaVencido, estaEnPoder, detalleEstado } from '../utils/fechas'
-import { confirmar, avisarExito, mostrarError } from '../utils/alertas'
+import FilaPrestamo from '../components/FilaPrestamo'
+import { formatearFecha, diasHasta, estaVencido, estaEnPoder } from '../utils/fechas'
 
-// Una fila de préstamo. Los botones de cada lista llegan por "children"
-function FilaPrestamo({ prestamo, libro, alumno, children }) {
-  const vencido = estaVencido(prestamo)
-  const esSolicitud = prestamo.estado === 'Pendiente'
-  const nombreAlumno = alumno ? `${alumno.nombre} ${alumno.apellido}` : 'Alumno no encontrado'
-
-  return (
-    <li className="d-flex flex-column flex-sm-row align-items-sm-center gap-3 py-3 border-bottom">
-      <div className="d-flex align-items-center gap-3 flex-grow-1">
-        <LomoCategoria categoria={libro?.categoria} />
-        <div>
-          <p className="fw-semibold mb-0">{libro ? libro.titulo : 'Libro no encontrado'}</p>
-          <p className="small text-body-secondary mb-0">
-            {esSolicitud
-              ? `${nombreAlumno}, lo pidió el ${formatearFecha(prestamo.fechaSolicitud)}`
-              : `${nombreAlumno}, devuelve el ${formatearFecha(prestamo.fechaDevolucion)}`}
-          </p>
-          {!esSolicitud && (
-            <p className={`small mb-0 ${vencido ? 'text-danger fw-semibold' : 'text-body-secondary'}`}>
-              {detalleEstado(prestamo)}
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="d-flex gap-2 flex-shrink-0">{children}</div>
-    </li>
-  )
-}
-
-function Panel({
+const Panel = ({
   usuario,
   libros,
   alumnos,
@@ -45,11 +16,13 @@ function Panel({
   cancelarSolicitud,
   registrarDevolucion,
   registrarPrestamoDirecto,
-  restablecerDatos,
-}) {
-  useSEO('Panel', 'Resumen diario de préstamos, solicitudes y vencimientos de la biblioteca de la UTN.')
-
+}) => {
   const [mostrarModal, setMostrarModal] = useState(false)
+
+  // Título de la pestaña del navegador
+  useEffect(() => {
+    document.title = 'Panel | BiblioFRT'
+  }, [])
 
   const buscarLibro = (id) => libros.find((libro) => libro.id === id)
   const buscarAlumno = (id) => alumnos.find((alumno) => alumno.id === id)
@@ -59,13 +32,13 @@ function Panel({
   const enCurso = prestamos.filter((p) => estaEnPoder(p))
   const vencidos = enCurso.filter((p) => estaVencido(p))
   const vencenPronto = enCurso.filter((p) => !estaVencido(p) && diasHasta(p.fechaDevolucion) <= 7)
-  const ejemplaresDisponibles = libros.reduce((total, libro) => total + libro.disponibles, 0)
+  const librosDisponibles = libros.filter((libro) => libro.disponibles > 0)
 
   const resumen = [
     { id: 'solicitudes', numero: solicitudes.length, texto: 'solicitudes para entregar' },
     { id: 'en-curso', numero: enCurso.length, texto: 'libros prestados ahora' },
     { id: 'vencidos', numero: vencidos.length, texto: 'préstamos vencidos', alerta: vencidos.length > 0 },
-    { id: 'disponibles', numero: ejemplaresDisponibles, texto: 'ejemplares disponibles' },
+    { id: 'disponibles', numero: librosDisponibles.length, texto: 'libros con ejemplares disponibles' },
   ]
 
   // Ranking: cuántas veces se pidió cada libro
@@ -75,70 +48,85 @@ function Panel({
     .sort((a, b) => b.veces - a.veces)
     .slice(0, 5)
 
-  function manejarEntrega(prestamo) {
+  const manejarEntrega = async (prestamo) => {
     const libro = buscarLibro(prestamo.libroId)
-    confirmar({
-      titulo: '¿Entregar el libro?',
-      texto: `Se registra el préstamo de "${libro ? libro.titulo : 'el libro'}" con devolución en 14 días.`,
-      textoBoton: 'Entregar',
-    }).then((respuesta) => {
-      if (respuesta.isConfirmed) {
-        entregarPrestamo(prestamo.id)
-        avisarExito('Préstamo registrado')
-      }
+    const respuesta = await Swal.fire({
+      icon: 'question',
+      title: '¿Entregar el libro?',
+      text: `Se registra el préstamo de "${libro ? libro.titulo : 'el libro'}" con devolución en 14 días.`,
+      showCancelButton: true,
+      confirmButtonText: 'Entregar',
+      cancelButtonText: 'Volver',
+    })
+    if (!respuesta.isConfirmed) return
+
+    entregarPrestamo(prestamo.id)
+    Swal.fire({
+      icon: 'success',
+      title: 'Préstamo registrado',
+      confirmButtonText: 'Entendido',
     })
   }
 
-  function manejarCancelacion(prestamo) {
-    confirmar({
-      icono: 'warning',
-      titulo: '¿Cancelar la solicitud?',
-      texto: 'El ejemplar reservado vuelve a estar disponible para otra persona.',
-      textoBoton: 'Cancelar solicitud',
-    }).then((respuesta) => {
-      if (respuesta.isConfirmed) {
-        cancelarSolicitud(prestamo.id)
-        avisarExito('Solicitud cancelada')
-      }
+  const manejarCancelacion = async (prestamo) => {
+    const respuesta = await Swal.fire({
+      icon: 'warning',
+      title: '¿Cancelar la solicitud?',
+      text: 'El ejemplar reservado vuelve a estar disponible para otra persona.',
+      showCancelButton: true,
+      confirmButtonText: 'Cancelar solicitud',
+      cancelButtonText: 'Volver',
+    })
+    if (!respuesta.isConfirmed) return
+
+    cancelarSolicitud(prestamo.id)
+    Swal.fire({
+      icon: 'success',
+      title: 'Solicitud cancelada',
+      confirmButtonText: 'Entendido',
     })
   }
 
-  function manejarDevolucion(prestamo) {
+  const manejarDevolucion = async (prestamo) => {
     const libro = buscarLibro(prestamo.libroId)
-    confirmar({
-      titulo: '¿Registrar la devolución?',
-      texto: `"${libro ? libro.titulo : 'El libro'}" va a quedar como devuelto y disponible para otro préstamo.`,
-      textoBoton: 'Registrar devolución',
-    }).then((respuesta) => {
-      if (respuesta.isConfirmed) {
-        registrarDevolucion(prestamo.id)
-        avisarExito('Devolución registrada')
-      }
+    const respuesta = await Swal.fire({
+      icon: 'question',
+      title: '¿Registrar la devolución?',
+      text: `"${libro ? libro.titulo : 'El libro'}" va a quedar como devuelto y disponible para otro préstamo.`,
+      showCancelButton: true,
+      confirmButtonText: 'Registrar devolución',
+      cancelButtonText: 'Volver',
+    })
+    if (!respuesta.isConfirmed) return
+
+    registrarDevolucion(prestamo.id)
+    Swal.fire({
+      icon: 'success',
+      title: 'Devolución registrada',
+      confirmButtonText: 'Entendido',
     })
   }
 
   // La usa el modal. Devuelve true si se registró, para que el modal limpie el formulario
-  function manejarPrestamoDirecto(alumnoId, libroId) {
+  const manejarPrestamoDirecto = (alumnoId, libroId) => {
     const resultado = registrarPrestamoDirecto(alumnoId, libroId)
     if (!resultado.ok) {
-      mostrarError('No se puede registrar el préstamo', resultado.mensaje)
+      Swal.fire({
+        icon: 'error',
+        title: 'No se puede registrar el préstamo',
+        text: resultado.mensaje,
+        confirmButtonText: 'Entendido',
+      })
       return false
     }
     setMostrarModal(false)
-    avisarExito('Préstamo registrado', `Devolución el ${formatearFecha(resultado.prestamo.fechaDevolucion)}.`)
-    return true
-  }
-
-  function manejarRestablecer() {
-    confirmar({
-      icono: 'warning',
-      titulo: '¿Restablecer los datos de prueba?',
-      texto:
-        'Se borran las solicitudes, préstamos, devoluciones y libros agregados desde la página, y se vuelve a los datos originales.',
-      textoBoton: 'Restablecer',
-    }).then((respuesta) => {
-      if (respuesta.isConfirmed) restablecerDatos()
+    Swal.fire({
+      icon: 'success',
+      title: 'Préstamo registrado',
+      text: `Devolución el ${formatearFecha(resultado.prestamo.fechaDevolucion)}.`,
+      confirmButtonText: 'Entendido',
     })
+    return true
   }
 
   return (
@@ -274,11 +262,6 @@ function Panel({
           </Col>
         </Row>
 
-        <div className="mt-5 pt-4 border-top">
-          <Button variant="link" className="text-body-secondary p-0" onClick={manejarRestablecer}>
-            Restablecer datos de prueba
-          </Button>
-        </div>
       </Container>
 
       <ModalPrestamo

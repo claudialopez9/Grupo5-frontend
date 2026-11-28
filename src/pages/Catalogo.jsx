@@ -1,20 +1,23 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Container, Row, Col, Form, Button } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
+import Swal from 'sweetalert2'
 import LibroCard from '../components/LibroCard'
-import useSEO from '../hooks/useSEO'
-import { confirmar, informar, mostrarError } from '../utils/alertas'
+import { categorias } from '../data/categorias'
 
-function Catalogo({ libros, prestamos, usuario, solicitarPrestamo }) {
-  useSEO('Catálogo de libros', 'Consultá el catálogo de la biblioteca de la UTN y la disponibilidad de cada libro.')
+const Catalogo = ({ libros, prestamos, usuario, solicitarPrestamo, elegirLibro }) => {
+  const [busqueda, setBusqueda] = useState('')
+  const [categoria, setCategoria] = useState('Todas')
+
+  // Título de la pestaña del navegador
+  useEffect(() => {
+    document.title = 'Catálogo de libros | BiblioFRT'
+  }, [])
 
   const esAlumno = usuario?.rol === 'alumno'
 
-  // Lista de categorías sin repetir, con "Todas" al principio
-  const categorias = ['Todas', ...new Set(libros.map((libro) => libro.categoria))]
-
-  const [busqueda, setBusqueda] = useState('')
-  const [categoria, setCategoria] = useState('Todas')
+  // Botones de categoría: "Todas" y después cada categoría
+  const botonesCategoria = ['Todas', ...categorias]
 
   const texto = busqueda.trim().toLowerCase()
 
@@ -24,38 +27,48 @@ function Catalogo({ libros, prestamos, usuario, solicitarPrestamo }) {
     return coincideCategoria && coincideTexto
   })
 
-  function verTodo() {
+  const verTodo = () => {
     setBusqueda('')
     setCategoria('Todas')
   }
 
   // ¿El alumno ya pidió o tiene este libro?
-  function yaLoPidio(libroId) {
+  const yaLoPidio = (libroId) => {
     return prestamos.some((p) => p.alumnoId === usuario.alumnoId && p.libroId === libroId && p.estado !== 'Devuelto')
   }
 
-  function manejarSolicitud(libro) {
-    confirmar({
-      titulo: '¿Pedir este libro?',
-      texto: `Te reservamos un ejemplar de "${libro.titulo}" para que lo retires en la biblioteca.`,
-      textoBoton: 'Pedir libro',
-    }).then((respuesta) => {
-      if (!respuesta.isConfirmed) return
-
-      const resultado = solicitarPrestamo(usuario.alumnoId, libro.id)
-      if (resultado.ok) {
-        informar(
-          'Te reservamos el libro',
-          'Pasá a retirarlo por la biblioteca. Lo vas a ver en Mi biblioteca, en "Para retirar".'
-        )
-      } else {
-        mostrarError('No pudimos reservar el libro', resultado.mensaje)
-      }
+  const manejarSolicitud = async (libro) => {
+    // await espera a que la persona toque un botón del cartel
+    const respuesta = await Swal.fire({
+      icon: 'question',
+      title: '¿Pedir este libro?',
+      text: `Te reservamos un ejemplar de "${libro.titulo}" para que lo retires en la biblioteca.`,
+      showCancelButton: true,
+      confirmButtonText: 'Pedir libro',
+      cancelButtonText: 'Volver',
     })
+    if (!respuesta.isConfirmed) return
+
+    const resultado = solicitarPrestamo(usuario.alumnoId, libro.id)
+    if (resultado.ok) {
+      Swal.fire({
+        icon: 'success',
+        title: 'Te reservamos el libro',
+        text: 'Pasá a retirarlo por la biblioteca. Lo vas a ver en Mi biblioteca, en "Para retirar".',
+        confirmButtonText: 'Entendido',
+      })
+    } else {
+      Swal.fire({
+        icon: 'error',
+        title: 'No pudimos reservar el libro',
+        text: resultado.mensaje,
+        confirmButtonText: 'Entendido',
+      })
+    }
   }
 
   // Qué botón lleva cada libro según quién está mirando
-  function botonDelLibro(libro) {
+  const botonDelLibro = (libro) => {
     if (!usuario) {
       return (
         <Button as={Link} to="/ingresar" variant="outline-dark" className="w-100">
@@ -101,14 +114,14 @@ function Catalogo({ libros, prestamos, usuario, solicitarPrestamo }) {
                   className="border-2 border-dark rounded-3"
                   placeholder="Ej.: Tanenbaum"
                   value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
+                  onChange={(event) => setBusqueda(event.target.value)}
                 />
               </Form.Group>
             </Col>
           </Row>
 
           <div className="d-flex flex-wrap gap-2" role="group" aria-label="Categorías">
-            {categorias.map((cat) => (
+            {botonesCategoria.map((cat) => (
               <Button
                 key={cat}
                 variant={cat === categoria ? 'dark' : 'outline-secondary'}
@@ -141,6 +154,7 @@ function Catalogo({ libros, prestamos, usuario, solicitarPrestamo }) {
                     categoria={libro.categoria}
                     disponibles={libro.disponibles}
                     total={libro.total}
+                    elegirLibro={elegirLibro}
                   >
                     {botonDelLibro(libro)}
                   </LibroCard>

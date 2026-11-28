@@ -1,7 +1,6 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Container, Table, Badge, Button } from 'react-bootstrap'
 import LomoCategoria from '../components/LomoCategoria'
-import useSEO from '../hooks/useSEO'
 import { formatearFecha, detalleEstado, estadoActual } from '../utils/fechas'
 
 const estilosEstado = {
@@ -20,26 +19,26 @@ const nombresFiltro = {
   Devuelto: 'Devueltos',
 }
 
-function Prestamos({ prestamos, alumnos, libros }) {
-  useSEO(
-    'Préstamos',
-    'Seguimiento de solicitudes, préstamos activos, vencidos y devoluciones de la biblioteca de la UTN.'
-  )
+const Prestamos = ({ prestamos, alumnos, libros }) => {
+  // Título de la pestaña del navegador
+  useEffect(() => {
+    document.title = 'Préstamos | BiblioFRT'
+  }, [])
 
   const [filtro, setFiltro] = useState('Todos')
 
-  function buscarLibro(id) {
+  const buscarLibro = (id) => {
     return libros.find((libro) => libro.id === id)
   }
 
-  function nombreAlumno(id) {
+  const nombreAlumno = (id) => {
     const alumno = alumnos.find((a) => a.id === id)
     return alumno ? `${alumno.nombre} ${alumno.apellido}` : 'Alumno no encontrado'
   }
 
   const lista = filtro === 'Todos' ? prestamos : prestamos.filter((p) => estadoActual(p) === filtro)
 
-  function contar(estado) {
+  const contar = (estado) => {
     return estado === 'Todos' ? prestamos.length : prestamos.filter((p) => estadoActual(p) === estado).length
   }
 
