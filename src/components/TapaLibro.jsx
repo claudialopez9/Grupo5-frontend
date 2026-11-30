@@ -1,6 +1,5 @@
 import { colorDeCategoria } from '../data/categorias'
 
-// Tapa dibujada con el color de la categoría (se usa cuando no hay foto de la tapa)
 const TapaLibro = ({ titulo, autor, categoria }) => {
   return (
     <div

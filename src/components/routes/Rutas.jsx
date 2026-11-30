@@ -30,10 +30,7 @@ import {
   leerRegistros,
 } from '../../utils/almacenamiento'
 
-// Rutas guarda el estado de toda la app (datos de la biblioteca y usuario logueado)
-// y se lo pasa por props a la navbar y a cada página.
 const Rutas = () => {
-  // ---------- Estado ----------
   const [libros, setLibros] = useState([])
   const [alumnos, setAlumnos] = useState([])
   const [prestamos, setPrestamos] = useState([])
@@ -43,10 +40,6 @@ const Rutas = () => {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(null)
 
-  // ---------- Efectos ----------
-
-  // 1) Una sola vez al abrir la app ([]): trae los JSON con Axios.
-  //    Si ya hubo cambios guardados en el navegador, usa esos en lugar de los originales
   useEffect(() => {
     const cargarDatos = async () => {
       try {
@@ -72,25 +65,19 @@ const Rutas = () => {
     cargarDatos()
   }, [])
 
-  // 2) Cada vez que cambian los préstamos, se guardan en el navegador
-  //    (espera a que termine la carga para no pisarlos con una lista vacía)
   useEffect(() => {
     if (!cargando) guardar(CLAVE_PRESTAMOS, prestamos)
   }, [prestamos, cargando])
 
-  // 3) Cada vez que cambian los libros, se guardan en el navegador
   useEffect(() => {
     if (!cargando) guardar(CLAVE_LIBROS, libros)
   }, [libros, cargando])
-
-  // ---------- Sesión ----------
 
   const guardarSesion = (sesion) => {
     setUsuario(sesion)
     guardar(CLAVE_SESION, sesion)
   }
 
-  // Devuelve la sesión si el usuario y la contraseña coinciden, o null si no
   const ingresar = (nombreUsuario, password) => {
     const encontrado = usuarios.find((u) => u.usuario === nombreUsuario.trim() && u.password === password)
     if (!encontrado) return null
@@ -106,7 +93,6 @@ const Rutas = () => {
     borrar(CLAVE_SESION)
   }
 
-  // Crea el alumno y su usuario, y deja la sesión iniciada
   const registrarse = ({ nombre, apellido, legajo, correo, carrera, password }) => {
     if (usuarios.some((u) => u.usuario === legajo)) {
       return { ok: false, mensaje: 'Ya existe una cuenta con ese legajo. Probá ingresar.' }
@@ -130,9 +116,6 @@ const Rutas = () => {
     return { ok: true, sesion }
   }
 
-  // ---------- Libros ----------
-
-  // Agrega un libro nuevo al catálogo (por ejemplo, uno encontrado en Open Library)
   const agregarLibro = ({ titulo, autor, isbn, categoria, total }) => {
     if (libros.some((libro) => libro.isbn === isbn)) {
       return { ok: false, mensaje: 'Ya hay un libro con ese ISBN en el catálogo.' }
@@ -142,7 +125,6 @@ const Rutas = () => {
     return { ok: true, libro: nuevo }
   }
 
-  // Suma o resta ejemplares disponibles de un libro (cambio = 1 o -1)
   const cambiarDisponibles = (libroId, cambio) => {
     setLibros((librosActuales) =>
       librosActuales.map((libro) =>
@@ -151,9 +133,6 @@ const Rutas = () => {
     )
   }
 
-  // ---------- Préstamos ----------
-
-  // El alumno pide un libro desde la web: queda "Pendiente" y el ejemplar se reserva
   const solicitarPrestamo = (alumnoId, libroId) => {
     const problema = validarPrestamo(libros, prestamos, alumnoId, libroId)
     if (problema) return { ok: false, mensaje: problema }
@@ -172,7 +151,6 @@ const Rutas = () => {
     return { ok: true }
   }
 
-  // El bibliotecario entrega el libro pedido: pasa a "Activo" con devolución a 14 días
   const entregarPrestamo = (prestamoId) => {
     const hoy = fechaHoy()
     setPrestamos(
@@ -184,7 +162,6 @@ const Rutas = () => {
     )
   }
 
-  // Se cancela una solicitud que nunca se retiró: se borra y el ejemplar vuelve a estar disponible
   const cancelarSolicitud = (prestamoId) => {
     const prestamo = prestamos.find((p) => p.id === prestamoId)
     if (!prestamo || prestamo.estado !== 'Pendiente') return
@@ -193,7 +170,6 @@ const Rutas = () => {
     cambiarDisponibles(prestamo.libroId, 1)
   }
 
-  // Préstamo en el mostrador (sin pedido previo por la web): queda "Activo" directamente
   const registrarPrestamoDirecto = (alumnoId, libroId) => {
     const problema = validarPrestamo(libros, prestamos, alumnoId, libroId)
     if (problema) return { ok: false, mensaje: problema }
@@ -213,7 +189,6 @@ const Rutas = () => {
     return { ok: true, prestamo: nuevo }
   }
 
-  // El alumno devuelve el libro: queda "Devuelto" y el ejemplar vuelve a estar disponible
   const registrarDevolucion = (prestamoId) => {
     const prestamo = prestamos.find((p) => p.id === prestamoId)
     if (!prestamo || !estaEnPoder(prestamo)) return
@@ -224,7 +199,6 @@ const Rutas = () => {
     cambiarDisponibles(prestamo.libroId, 1)
   }
 
-  // El alumno extiende la devolución 7 días, una sola vez y si no está vencido
   const renovarPrestamo = (prestamoId) => {
     const prestamo = prestamos.find((p) => p.id === prestamoId)
     if (!prestamo || prestamo.estado !== 'Activo') {
@@ -244,18 +218,12 @@ const Rutas = () => {
     return { ok: true, nuevaFecha }
   }
 
-  // ---------- Detalle ----------
-
-  // Guarda qué libro se eligió en el catálogo para mostrar su detalle
   const elegirLibro = (libroId) => {
     setLibroElegidoId(libroId)
   }
 
   const libroElegido = libros.find((libro) => libro.id === libroElegidoId)
 
-  // ---------- Qué se muestra ----------
-
-  // Mientras cargan los datos, o si fallaron, se muestra un aviso en lugar de las páginas
   const contenido = () => {
     if (cargando) {
       return (

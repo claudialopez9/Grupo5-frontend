@@ -7,15 +7,12 @@ import LomoCategoria from '../components/LomoCategoria'
 import { formatearFecha, estaVencido, estaEnPoder, detalleEstado } from '../utils/fechas'
 
 const MiBiblioteca = ({ usuario, alumnos, prestamos, libros, cancelarSolicitud, renovarPrestamo }) => {
-  // Título de la pestaña del navegador
   useEffect(() => {
     document.title = 'Mi biblioteca | BiblioFRT'
   }, [])
 
-  // Datos del alumno que ingresó
   const alumno = alumnos.find((a) => a.id === usuario.alumnoId)
 
-  // Sus préstamos, separados por estado
   const misPrestamos = prestamos.filter((p) => p.alumnoId === usuario.alumnoId)
   const pendientes = misPrestamos.filter((p) => p.estado === 'Pendiente')
   const enPoder = misPrestamos.filter((p) => estaEnPoder(p))

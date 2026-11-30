@@ -19,7 +19,6 @@ const Panel = ({
 }) => {
   const [mostrarModal, setMostrarModal] = useState(false)
 
-  // Título de la pestaña del navegador
   useEffect(() => {
     document.title = 'Panel | BiblioFRT'
   }, [])
@@ -27,7 +26,6 @@ const Panel = ({
   const buscarLibro = (id) => libros.find((libro) => libro.id === id)
   const buscarAlumno = (id) => alumnos.find((alumno) => alumno.id === id)
 
-  // Cálculos del resumen
   const solicitudes = prestamos.filter((p) => p.estado === 'Pendiente')
   const enCurso = prestamos.filter((p) => estaEnPoder(p))
   const vencidos = enCurso.filter((p) => estaVencido(p))
@@ -41,7 +39,6 @@ const Panel = ({
     { id: 'disponibles', numero: librosDisponibles.length, texto: 'libros con ejemplares disponibles' },
   ]
 
-  // Ranking: cuántas veces se pidió cada libro
   const masPedidos = libros
     .map((libro) => ({ ...libro, veces: prestamos.filter((p) => p.libroId === libro.id).length }))
     .filter((libro) => libro.veces > 0)
@@ -107,7 +104,6 @@ const Panel = ({
     })
   }
 
-  // La usa el modal. Devuelve true si se registró, para que el modal limpie el formulario
   const manejarPrestamoDirecto = (alumnoId, libroId) => {
     const resultado = registrarPrestamoDirecto(alumnoId, libroId)
     if (!resultado.ok) {

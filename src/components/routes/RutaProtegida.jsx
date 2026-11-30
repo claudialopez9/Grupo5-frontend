@@ -1,8 +1,6 @@
 import { Container, Alert, Button } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
 
-// Muestra la página solo si hay alguien logueado con el rol pedido.
-// Si no, muestra un aviso con un botón para ir a donde corresponde
 const RutaProtegida = ({ usuario, rol, children }) => {
   if (!usuario) {
     return (

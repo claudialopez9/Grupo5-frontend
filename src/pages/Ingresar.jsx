@@ -7,7 +7,6 @@ const Ingresar = ({ usuario, ingresar }) => {
   const [nombreUsuario, setNombreUsuario] = useState('')
   const [password, setPassword] = useState('')
 
-  // Título de la pestaña del navegador
   useEffect(() => {
     document.title = 'Ingresar | BiblioFRT'
   }, [])
@@ -34,7 +33,6 @@ const Ingresar = ({ usuario, ingresar }) => {
     })
   }
 
-  // Si ya hay alguien logueado, en lugar del formulario se muestra un botón para ir a su página
   if (usuario) {
     const esBibliotecario = usuario.rol === 'bibliotecario'
     return (

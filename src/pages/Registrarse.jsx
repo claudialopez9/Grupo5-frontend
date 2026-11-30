@@ -25,12 +25,10 @@ const formularioVacio = {
 const Registrarse = ({ usuario, registrarse }) => {
   const [formulario, setFormulario] = useState(formularioVacio)
 
-  // Título de la pestaña del navegador
   useEffect(() => {
     document.title = 'Registrarse | BiblioFRT'
   }, [])
 
-  // Un solo manejador para todos los campos: usa el "name" del input
   const actualizarCampo = (event) => {
     setFormulario({ ...formulario, [event.target.name]: event.target.value })
   }
@@ -75,7 +73,6 @@ const Registrarse = ({ usuario, registrarse }) => {
     })
   }
 
-  // Si ya hay alguien logueado, en lugar del formulario se muestra un botón para ir a su página
   if (usuario) {
     const esBibliotecario = usuario.rol === 'bibliotecario'
     return (
