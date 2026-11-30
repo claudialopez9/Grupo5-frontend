@@ -9,14 +9,12 @@ const Catalogo = ({ libros, prestamos, usuario, solicitarPrestamo, elegirLibro }
   const [busqueda, setBusqueda] = useState('')
   const [categoria, setCategoria] = useState('Todas')
 
-  // Título de la pestaña del navegador
   useEffect(() => {
     document.title = 'Catálogo de libros | BiblioFRT'
   }, [])
 
   const esAlumno = usuario?.rol === 'alumno'
 
-  // Botones de categoría: "Todas" y después cada categoría
   const botonesCategoria = ['Todas', ...categorias]
 
   const texto = busqueda.trim().toLowerCase()
@@ -32,13 +30,11 @@ const Catalogo = ({ libros, prestamos, usuario, solicitarPrestamo, elegirLibro }
     setCategoria('Todas')
   }
 
-  // ¿El alumno ya pidió o tiene este libro?
   const yaLoPidio = (libroId) => {
     return prestamos.some((p) => p.alumnoId === usuario.alumnoId && p.libroId === libroId && p.estado !== 'Devuelto')
   }
 
   const manejarSolicitud = async (libro) => {
-    // await espera a que la persona toque un botón del cartel
     const respuesta = await Swal.fire({
       icon: 'question',
       title: '¿Pedir este libro?',
@@ -67,7 +63,6 @@ const Catalogo = ({ libros, prestamos, usuario, solicitarPrestamo, elegirLibro }
     }
   }
 
-  // Qué botón lleva cada libro según quién está mirando
   const botonDelLibro = (libro) => {
     if (!usuario) {
       return (

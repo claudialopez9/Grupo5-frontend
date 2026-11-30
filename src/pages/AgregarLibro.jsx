@@ -8,7 +8,6 @@ import { buscarEnOpenLibrary, urlTapa } from '../services/openLibrary'
 
 const formularioVacio = { isbn: '', categoria: '', total: '1' }
 
-// Elige un ISBN de 13 dígitos si hay; si no, el primero que tenga
 const elegirIsbn = (libro) => {
   if (!libro.isbn) return ''
   return libro.isbn.find((isbn) => isbn.length === 13) || libro.isbn[0]
@@ -23,12 +22,10 @@ const AgregarLibro = ({ libros, agregarLibro }) => {
   const [elegido, setElegido] = useState(null)
   const [formulario, setFormulario] = useState(formularioVacio)
 
-  // Título de la pestaña del navegador
   useEffect(() => {
     document.title = 'Agregar libros | BiblioFRT'
   }, [])
 
-  // Se ejecuta cada vez que cambia la consulta (cuando se toca "Buscar")
   useEffect(() => {
     if (consulta === '') return
 
@@ -53,7 +50,6 @@ const AgregarLibro = ({ libros, agregarLibro }) => {
     obtenerResultados()
   }, [consulta])
 
-  // ¿Alguno de los ISBN de este resultado ya está en nuestro catálogo?
   const yaEstaEnCatalogo = (libro) => {
     if (!libro.isbn) return false
     return libros.some((libroDelCatalogo) => libro.isbn.includes(libroDelCatalogo.isbn))
@@ -80,7 +76,6 @@ const AgregarLibro = ({ libros, agregarLibro }) => {
     setFormulario(formularioVacio)
   }
 
-  // Un solo manejador para todos los campos: usa el "name" del input
   const actualizarCampo = (event) => {
     setFormulario({ ...formulario, [event.target.name]: event.target.value })
   }

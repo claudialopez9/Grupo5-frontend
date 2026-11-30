@@ -1,7 +1,6 @@
 import LomoCategoria from './LomoCategoria'
 import { formatearFecha, estaVencido, detalleEstado } from '../utils/fechas'
 
-// Una fila de préstamo del Panel. Los botones de cada lista llegan por "children"
 const FilaPrestamo = ({ prestamo, libro, alumno, children }) => {
   const vencido = estaVencido(prestamo)
   const esSolicitud = prestamo.estado === 'Pendiente'

@@ -1,5 +1,3 @@
-// Estante de libros
-
 const Estante = ({ lomos, etiqueta }) => {
   return (
     <div className="mw-100">

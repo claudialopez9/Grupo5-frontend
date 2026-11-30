@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import TapaLibro from './TapaLibro'
 
-// Tarjeta de un libro del catálogo. Los botones de abajo llegan por "children"
 const LibroCard = ({ id, titulo, autor, isbn, categoria, disponibles, total, elegirLibro, children }) => {
   const hayDisponibles = disponibles > 0
 

@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import Estante from '../components/Estante'
 import { colorDeCategoria } from '../data/categorias'
 
-// Accesos que se muestran según quién ingresó
 const accesosPorRol = {
   visitante: [
     { id: 1, titulo: 'Catálogo', texto: 'Buscá libros y mirá cuántos ejemplares hay disponibles.', ruta: '/catalogo' },
@@ -43,7 +42,6 @@ const accesosPorRol = {
   ],
 }
 
-// Segundo botón del encabezado según quién ingresó
 const botonSecundarioPorRol = {
   visitante: { texto: 'Crear cuenta', ruta: '/registrarse' },
   alumno: { texto: 'Mi biblioteca', ruta: '/mi-biblioteca' },
@@ -51,17 +49,14 @@ const botonSecundarioPorRol = {
 }
 
 const Inicio = ({ libros, usuario }) => {
-  // Título de la pestaña del navegador
   useEffect(() => {
     document.title = 'Inicio | BiblioFRT'
   }, [])
 
-  // Si no hay nadie logueado, se usa "visitante"
   const rol = usuario ? usuario.rol : 'visitante'
   const accesos = accesosPorRol[rol]
   const botonSecundario = botonSecundarioPorRol[rol]
 
-  // Un lomo por libro: el alto y el ancho varían según el largo del título y del autor
   const lomos = libros.map((libro) => ({
     id: libro.id,
     titulo: libro.titulo,

@@ -10,12 +10,10 @@ const LibroDetalle = ({ libro }) => {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
 
-  // Título de la pestaña del navegador
   useEffect(() => {
     document.title = libro ? `${libro.titulo} | BiblioFRT` : 'Libro no encontrado | BiblioFRT'
   }, [libro])
 
-  // Pide a Open Library más datos del libro elegido
   useEffect(() => {
     if (!libro) return
 
@@ -40,7 +38,6 @@ const LibroDetalle = ({ libro }) => {
     obtenerDatosExtra()
   }, [libro])
 
-  // Si se recargó la página o se entró directo, todavía no hay un libro elegido
   if (!libro) {
     return (
       <Container className="py-5">

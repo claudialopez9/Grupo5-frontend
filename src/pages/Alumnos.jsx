@@ -4,7 +4,6 @@ import AlumnosCard from '../components/AlumnosCard'
 import { estaEnPoder } from '../utils/fechas'
 
 const Alumnos = ({ alumnos, prestamos }) => {
-  // Título de la pestaña del navegador
   useEffect(() => {
     document.title = 'Alumnos | BiblioFRT'
   }, [])
@@ -16,7 +15,6 @@ const Alumnos = ({ alumnos, prestamos }) => {
     `${alumno.nombre} ${alumno.apellido} ${alumno.legajo}`.toLowerCase().includes(texto)
   )
 
-  // Cuenta los préstamos de un alumno que todavía no devolvió
   const contarActivos = (alumnoId) => {
     return prestamos.filter((p) => p.alumnoId === alumnoId && estaEnPoder(p)).length
   }

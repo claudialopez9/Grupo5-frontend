@@ -20,7 +20,6 @@ const nombresFiltro = {
 }
 
 const Prestamos = ({ prestamos, alumnos, libros }) => {
-  // Título de la pestaña del navegador
   useEffect(() => {
     document.title = 'Préstamos | BiblioFRT'
   }, [])

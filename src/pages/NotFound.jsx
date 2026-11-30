@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import Estante from '../components/Estante'
 import { colorDeCategoria } from '../data/categorias'
 
-// Estante con un hueco: "falta" la página que se buscaba
 const lomos = [
   { id: 1, color: colorDeCategoria('Programación'), alto: 230, ancho: 52 },
   { id: 2, color: colorDeCategoria('Matemática'), alto: 260, ancho: 60 },
@@ -13,7 +12,6 @@ const lomos = [
 ]
 
 const NotFound = () => {
-  // Título de la pestaña del navegador
   useEffect(() => {
     document.title = 'Página no encontrada | BiblioFRT'
   }, [])

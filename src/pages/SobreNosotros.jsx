@@ -33,7 +33,6 @@ const integrantes = [
 ]
 
 const SobreNosotros = () => {
-  // Título de la pestaña del navegador
   useEffect(() => {
     document.title = 'Sobre nosotros | BiblioFRT'
   }, [])

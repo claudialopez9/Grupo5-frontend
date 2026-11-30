@@ -1,12 +1,9 @@
 import { estaVencido } from './fechas'
 
-// Reglas de la biblioteca
 export const DIAS_DE_PRESTAMO = 14
 export const DIAS_DE_RENOVACION = 7
 export const MAXIMO_PRESTAMOS = 3
 
-// Revisa si un alumno puede llevarse un libro.
-// Devuelve el motivo si no se puede, o null si está todo bien
 export const validarPrestamo = (libros, prestamos, alumnoId, libroId) => {
   const libro = libros.find((l) => l.id === libroId)
   if (!libro) return 'No encontramos ese libro.'
@@ -25,7 +22,6 @@ export const validarPrestamo = (libros, prestamos, alumnoId, libroId) => {
   return null
 }
 
-// Arma los datos que guardamos de la persona que ingresó
 export const armarSesion = (usuario, alumno) => {
   return {
     id: usuario.id,
