@@ -1,8 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Container, Row, Col, Form, Button } from 'react-bootstrap'
-import { Link, Navigate } from 'react-router-dom'
-import useSEO from '../hooks/useSEO'
-import { avisarExito, mostrarError } from '../utils/alertas'
+import { Link } from 'react-router-dom'
+import Swal from 'sweetalert2'
 
 const carreras = [
   'Ing. en Sistemas',
@@ -23,25 +22,27 @@ const formularioVacio = {
   confirmacion: '',
 }
 
-function Registrarse({ usuario, registrarse }) {
-  useSEO('Registrarse', 'Creá tu cuenta de alumno en BiblioFRT con tu número de legajo.')
-
+const Registrarse = ({ usuario, registrarse }) => {
   const [formulario, setFormulario] = useState(formularioVacio)
 
-  // Si hay alguien logueado (recién se registró o ya estaba), lo mandamos a su página según el rol
-  if (usuario) return <Navigate to={usuario.rol === 'bibliotecario' ? '/panel' : '/mi-biblioteca'} replace />
+  useEffect(() => {
+    document.title = 'Registrarse | BiblioFRT'
+  }, [])
 
-  // Un solo manejador para todos los campos: usa el "name" del input
-  function actualizarCampo(e) {
-    const { name, value } = e.target
-    setFormulario({ ...formulario, [name]: value })
+  const actualizarCampo = (event) => {
+    setFormulario({ ...formulario, [event.target.name]: event.target.value })
   }
 
-  function manejarEnvio(e) {
-    e.preventDefault()
+  const manejarEnvio = (event) => {
+    event.preventDefault()
 
     if (formulario.password !== formulario.confirmacion) {
-      mostrarError('Las contraseñas no coinciden', 'Escribí la misma contraseña en los dos campos.')
+      Swal.fire({
+        icon: 'error',
+        title: 'Las contraseñas no coinciden',
+        text: 'Escribí la misma contraseña en los dos campos.',
+        confirmButtonText: 'Entendido',
+      })
       return
     }
 
@@ -55,11 +56,36 @@ function Registrarse({ usuario, registrarse }) {
     })
 
     if (!resultado.ok) {
-      mostrarError('No pudimos crear la cuenta', resultado.mensaje)
+      Swal.fire({
+        icon: 'error',
+        title: 'No pudimos crear la cuenta',
+        text: resultado.mensaje,
+        confirmButtonText: 'Entendido',
+      })
       return
     }
 
-    avisarExito(`¡Listo, ${resultado.sesion.nombre}!`, 'Tu cuenta quedó creada. Desde ahora ingresás con tu legajo.')
+    Swal.fire({
+      icon: 'success',
+      title: `¡Listo, ${resultado.sesion.nombre}!`,
+      text: 'Tu cuenta quedó creada. Desde ahora ingresás con tu legajo.',
+      confirmButtonText: 'Entendido',
+    })
+  }
+
+  if (usuario) {
+    const esBibliotecario = usuario.rol === 'bibliotecario'
+    return (
+      <section className="bg-body-tertiary">
+        <Container className="py-5">
+          <h1 className="titulo-principal display-5 fw-bold mb-3">¡Hola, {usuario.nombre}!</h1>
+          <p className="lead mb-4">Ya tenés la sesión iniciada en BiblioFRT.</p>
+          <Button as={Link} to={esBibliotecario ? '/panel' : '/mi-biblioteca'} variant="dark" size="lg">
+            {esBibliotecario ? 'Ir al panel' : 'Ir a Mi biblioteca'}
+          </Button>
+        </Container>
+      </section>
+    )
   }
 
   return (

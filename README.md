@@ -23,8 +23,8 @@ Los alumnos ingresan con su número de legajo. También se puede crear una cuent
 
 ### Para cualquier visitante
 - Catálogo con buscador (título, autor o ISBN) y filtro por categoría.
-- Disponibilidad de cada libro: un punto por ejemplar físico.
-- Página de detalle de cada libro con tapa, año, páginas, editoriales y temas traídos de Open Library.
+- Disponibilidad de cada libro (ejemplares disponibles sobre el total).
+- Detalle de cada libro (desde "Ver detalle" en el catálogo) con tapa, año, páginas, editoriales y temas traídos de Open Library.
 - Registro de alumnos con validaciones.
 
 ### Para alumnos
@@ -76,20 +76,22 @@ En React se leen con `import.meta.env.VITE_API_URL`. En Vercel están cargadas e
 
 ## Hooks utilizados
 
+Solo se usan los dos hooks de React vistos en clase: `useState` y `useEffect`.
+
 **useState**: guarda datos que cambian con la interacción del usuario y hacen que la página se vuelva a dibujar. Por ejemplo: el texto del buscador y la categoría elegida en el Catálogo, el filtro de estado en Préstamos, los campos de los formularios, si un modal está abierto y los resultados que devuelve Open Library.
 
-Los datos que usan varias páginas (libros, alumnos, préstamos, usuarios y el usuario logueado) están en `useState` dentro de `Rutas.jsx`. Desde ahí bajan por **props** a la navbar y a cada página, junto con las funciones que los modifican (solicitar, entregar, devolver, renovar, ingresar, salir, etc.).
+Los datos que usan varias páginas (libros, alumnos, préstamos, usuarios, el usuario logueado y el libro elegido para ver el detalle) están en `useState` dentro de `Rutas.jsx`. Desde ahí bajan por **props** a la navbar y a cada página, junto con las funciones que los modifican (solicitar, entregar, devolver, renovar, ingresar, salir, etc.).
 
 **useEffect**: ejecuta código después de que el componente se dibuja.
-- En `Rutas`, con dependencias `[]`: se ejecuta **una sola vez** al cargar la app y pide los archivos JSON con Axios, dentro de un bloque `try/catch`.
+- En `Rutas`, con dependencias `[]`: se ejecuta **una sola vez** al cargar la app y pide los archivos JSON con Axios, dentro de un bloque `try/catch/finally` (en el `catch`: `console.error` y aviso con SweetAlert2).
 - También en `Rutas`, con dependencias `[prestamos, cargando]` y `[libros, cargando]`: se ejecuta **cada vez que cambian** y guarda los datos en `localStorage` (espera a que terminen de cargar para no pisarlos con una lista vacía).
-- En `LibroDetalle`, con dependencias `[isbn, titulo, autor]`: pide los datos del libro a Open Library (con `try/catch`) al abrir la página y cada vez que se pasa a otro libro. Tiene una función de limpieza para ignorar respuestas que llegan tarde.
-- En `AgregarLibro`, con dependencia `[consulta]`: busca en Open Library (con `try/catch`) cada vez que se envía una búsqueda nueva.
-- En el hook propio `useSEO`, con dependencias `[titulo, descripcion]`: actualiza el título de la pestaña y la descripción cada vez que se cambia de página.
+- En `LibroDetalle`, con dependencia `[libro]`: pide los datos del libro a Open Library con `try/catch/finally`, y usa los estados `info`, `cargando` y `error` para mostrar el spinner, el error o los datos.
+- En `AgregarLibro`, con dependencia `[consulta]`: busca en Open Library (con `try/catch/finally`) cada vez que se envía una búsqueda nueva.
+- En cada página, con dependencias `[]`: cambia el título de la pestaña del navegador (`document.title`).
 
 ## Estrategias SEO
 
-- Título y descripción propios en cada página (hook `useSEO`).
+- Título propio en cada página (con `useEffect` y `document.title`).
 - Etiquetas semánticas: `header`, `nav`, `main`, `section`, `article`, `figure` y `footer`.
 - Un solo `h1` por página y jerarquía ordenada de títulos.
 - Etiquetas Open Graph en `index.html` para compartir el sitio.
@@ -126,13 +128,12 @@ public/
 └── img/             logos y fotos del equipo
 src/
 ├── components/      componentes reutilizables (LibroCard, TapaLibro, Estante, LomoCategoria,
-│   │                AlumnosCard, ModalPrestamo, navbar y footer)
+│   │                FilaPrestamo, AlumnosCard, ModalPrestamo, navbar y footer)
 │   └── routes/      Rutas (estado de la app con useState, navbar y rutas) y RutaProtegida
-├── data/            colores de cada categoría
-├── hooks/           hook propio useSEO
+├── data/            categorías y su color
 ├── pages/           una página por vista (reciben los datos por props)
 ├── services/        peticiones con Axios: JSON de la biblioteca y API de Open Library
-├── utils/           fechas, reglas de préstamo, localStorage y avisos de SweetAlert2
+├── utils/           fechas, reglas de préstamo y localStorage
 ├── index.css        lo poco que Bootstrap no resuelve (colores de marca y formas de libro)
 ├── App.jsx          layout: Rutas y footer
 └── main.jsx         punto de entrada: router y App

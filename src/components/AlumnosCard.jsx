@@ -1,4 +1,4 @@
-function AlumnosCard({ nombre, apellido, legajo, carrera, prestamosActivos }) {
+const AlumnosCard = ({ nombre, apellido, legajo, carrera, prestamosActivos }) => {
   const iniciales = `${nombre[0]}${apellido[0]}`
 
   let textoPrestamos = `${prestamosActivos} préstamos activos`

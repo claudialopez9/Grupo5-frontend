@@ -1,110 +1,112 @@
 import { useEffect, useState } from 'react'
-import { Container, Row, Col, Form, Button, Spinner, Modal } from 'react-bootstrap'
+import { Container, Row, Col, Form, Button, Spinner, Modal, Alert } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
+import Swal from 'sweetalert2'
 import TapaLibro from '../components/TapaLibro'
-import useSEO from '../hooks/useSEO'
-import { coloresCategoria } from '../data/categorias'
+import { categorias } from '../data/categorias'
 import { buscarEnOpenLibrary, urlTapa } from '../services/openLibrary'
-import { informar, mostrarError } from '../utils/alertas'
 
-const categorias = Object.keys(coloresCategoria)
 const formularioVacio = { isbn: '', categoria: '', total: '1' }
 
-// Elige un ISBN de 13 dígitos si hay; si no, el primero que tenga
-function elegirIsbn(libro) {
-  return libro.isbn?.find((isbn) => isbn.length === 13) ?? libro.isbn?.[0] ?? ''
+const elegirIsbn = (libro) => {
+  if (!libro.isbn) return ''
+  return libro.isbn.find((isbn) => isbn.length === 13) || libro.isbn[0]
 }
 
-function AgregarLibro({ libros, agregarLibro }) {
-  useSEO('Agregar libros', 'Buscá libros en Open Library y sumalos al catálogo de la biblioteca.')
-
+const AgregarLibro = ({ libros, agregarLibro }) => {
   const [texto, setTexto] = useState('')
   const [consulta, setConsulta] = useState('')
-  const [busqueda, setBusqueda] = useState(null)
+  const [resultados, setResultados] = useState([])
+  const [cargando, setCargando] = useState(false)
+  const [error, setError] = useState('')
   const [elegido, setElegido] = useState(null)
   const [formulario, setFormulario] = useState(formularioVacio)
 
-  // Se ejecuta cada vez que cambia la consulta (cuando se toca "Buscar")
   useEffect(() => {
-    if (!consulta) return
+    document.title = 'Agregar libros | BiblioFRT'
+  }, [])
 
-    let cancelado = false
+  useEffect(() => {
+    if (consulta === '') return
 
-    async function buscar() {
+    const obtenerResultados = async () => {
       try {
-        const resultados = await buscarEnOpenLibrary(consulta)
-        if (!cancelado) setBusqueda({ consulta, resultados, error: false })
-      } catch (err) {
-        console.error(err)
-        if (!cancelado) {
-          setBusqueda({ consulta, resultados: [], error: true })
-          mostrarError(
-            'No pudimos buscar en Open Library',
-            'Hubo un problema de conexión. Revisá tu internet e intentá de nuevo.'
-          )
-        }
+        const respuesta = await buscarEnOpenLibrary(consulta)
+        setResultados(respuesta)
+      } catch (errorSolicitud) {
+        console.error('Error al buscar en Open Library:', errorSolicitud)
+        setError('No pudimos buscar en Open Library. Intentá nuevamente más tarde.')
+        Swal.fire({
+          icon: 'error',
+          title: 'No pudimos buscar en Open Library',
+          text: 'Hubo un problema de conexión. Revisá tu internet e intentá de nuevo.',
+          confirmButtonText: 'Entendido',
+        })
+      } finally {
+        setCargando(false)
       }
     }
 
-    buscar()
-
-    return () => {
-      cancelado = true
-    }
+    obtenerResultados()
   }, [consulta])
 
-  // Estados derivados de la búsqueda
-  const esDeEstaConsulta = busqueda?.consulta === consulta
-  const cargando = consulta !== '' && !esDeEstaConsulta
-  const resultados = esDeEstaConsulta ? busqueda.resultados : []
-  const huboError = esDeEstaConsulta && busqueda.error
-  const isbnsDelCatalogo = new Set(libros.map((libro) => libro.isbn))
-
-  function yaEstaEnCatalogo(libro) {
-    return libro.isbn?.some((isbn) => isbnsDelCatalogo.has(isbn)) ?? false
+  const yaEstaEnCatalogo = (libro) => {
+    if (!libro.isbn) return false
+    return libros.some((libroDelCatalogo) => libro.isbn.includes(libroDelCatalogo.isbn))
   }
 
-  function manejarBusqueda(e) {
-    e.preventDefault()
-    setConsulta(texto.trim())
+  const manejarBusqueda = (event) => {
+    event.preventDefault()
+    const nuevaConsulta = texto.trim()
+    if (nuevaConsulta === consulta) return
+
+    setResultados([])
+    setError('')
+    setCargando(true)
+    setConsulta(nuevaConsulta)
   }
 
-  function abrirFormulario(libro) {
+  const abrirFormulario = (libro) => {
     setElegido(libro)
     setFormulario({ ...formularioVacio, isbn: elegirIsbn(libro) })
   }
 
-  function cerrarFormulario() {
+  const cerrarFormulario = () => {
     setElegido(null)
     setFormulario(formularioVacio)
   }
 
-  function actualizarCampo(e) {
-    const { name, value } = e.target
-    setFormulario({ ...formulario, [name]: value })
+  const actualizarCampo = (event) => {
+    setFormulario({ ...formulario, [event.target.name]: event.target.value })
   }
 
-  function manejarAlta(e) {
-    e.preventDefault()
-    const autores = elegido.author_name?.slice(0, 2).join(' y ') ?? 'Autor desconocido'
+  const manejarAlta = (event) => {
+    event.preventDefault()
     const resultado = agregarLibro({
       titulo: elegido.title,
-      autor: autores,
+      autor: elegido.author_name?.slice(0, 2).join(' y ') || 'Autor desconocido',
       isbn: formulario.isbn.trim(),
       categoria: formulario.categoria,
       total: Number(formulario.total),
     })
 
     if (!resultado.ok) {
-      mostrarError('No se pudo agregar el libro', resultado.mensaje)
+      Swal.fire({
+        icon: 'error',
+        title: 'No se pudo agregar el libro',
+        text: resultado.mensaje,
+        confirmButtonText: 'Entendido',
+      })
       return
     }
 
     cerrarFormulario()
-    informar(
-      'Libro agregado',
-      `"${resultado.libro.titulo}" ya está en el catálogo con ${resultado.libro.total} ejemplares.`
-    )
+    Swal.fire({
+      icon: 'success',
+      title: 'Libro agregado',
+      text: `"${resultado.libro.titulo}" ya está en el catálogo con ${resultado.libro.total} ejemplares.`,
+      confirmButtonText: 'Entendido',
+    })
   }
 
   return (
@@ -130,7 +132,7 @@ function AgregarLibro({ libros, agregarLibro }) {
                       placeholder="Ej.: algoritmos, Kernighan, redes"
                       className="border-2 border-dark rounded-3"
                       value={texto}
-                      onChange={(e) => setTexto(e.target.value)}
+                      onChange={(event) => setTexto(event.target.value)}
                     />
                     <Button type="submit" variant="dark" size="lg">
                       Buscar
@@ -147,17 +149,19 @@ function AgregarLibro({ libros, agregarLibro }) {
         {consulta === '' && <p className="text-body-secondary">Escribí un título, autor o tema y tocá Buscar.</p>}
 
         {cargando && (
-          <div className="d-flex align-items-center gap-3 text-body-secondary">
-            <Spinner animation="border" size="sm" aria-hidden="true" />
-            <span>Buscando en Open Library…</span>
+          <div className="d-flex align-items-center gap-2" role="status">
+            <Spinner animation="border" size="sm" />
+            <span>Buscando en Open Library...</span>
           </div>
         )}
 
-        {esDeEstaConsulta && !huboError && resultados.length === 0 && (
-          <p className="text-body-secondary">No encontramos libros para "{consulta}". Probá con otras palabras.</p>
+        {!cargando && error && <Alert variant="danger">{error}</Alert>}
+
+        {!cargando && !error && consulta !== '' && resultados.length === 0 && (
+          <Alert variant="info">No encontramos libros para "{consulta}". Probá con otras palabras.</Alert>
         )}
 
-        {resultados.length > 0 && (
+        {!cargando && resultados.length > 0 && (
           <section aria-label="Resultados de Open Library">
             <p className="text-body-secondary mb-4">
               {resultados.length} resultados para "{consulta}"
@@ -177,11 +181,11 @@ function AgregarLibro({ libros, agregarLibro }) {
                           className="proporcion-tapa object-fit-cover w-100 rounded-3 bg-body-secondary"
                         />
                       ) : (
-                        <TapaLibro titulo={libro.title} aria-hidden="true" />
+                        <TapaLibro titulo={libro.title} />
                       )}
                       <h2 className="fs-6 fw-bold mb-0">{libro.title}</h2>
                       <p className="small text-body-secondary mb-0">
-                        {libro.author_name?.slice(0, 2).join(', ') ?? 'Autor desconocido'}
+                        {libro.author_name?.slice(0, 2).join(', ') || 'Autor desconocido'}
                         {libro.first_publish_year ? `, ${libro.first_publish_year}` : ''}
                       </p>
                       <div className="mt-auto pt-2">
@@ -220,7 +224,7 @@ function AgregarLibro({ libros, agregarLibro }) {
             <Modal.Body>
               <p className="fw-semibold mb-1">{elegido.title}</p>
               <p className="small text-body-secondary mb-4">
-                {elegido.author_name?.slice(0, 2).join(' y ') ?? 'Autor desconocido'}
+                {elegido.author_name?.slice(0, 2).join(' y ') || 'Autor desconocido'}
               </p>
 
               <Form.Group className="mb-3" controlId="alta-isbn">

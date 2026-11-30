@@ -1,62 +1,79 @@
+import { useEffect } from 'react'
 import { Container, Row, Col, Alert, Button, Badge } from 'react-bootstrap'
 import { Link } from 'react-router-dom'
+import Swal from 'sweetalert2'
 import AlumnosCard from '../components/AlumnosCard'
 import LomoCategoria from '../components/LomoCategoria'
-import useSEO from '../hooks/useSEO'
 import { formatearFecha, estaVencido, estaEnPoder, detalleEstado } from '../utils/fechas'
-import { confirmar, avisarExito, informar, mostrarError } from '../utils/alertas'
 
-function MiBiblioteca({ usuario, alumnos, prestamos, libros, cancelarSolicitud, renovarPrestamo }) {
-  useSEO('Mi biblioteca', 'Tus préstamos, solicitudes, fechas de devolución e historial en la biblioteca de la UTN.')
+const MiBiblioteca = ({ usuario, alumnos, prestamos, libros, cancelarSolicitud, renovarPrestamo }) => {
+  useEffect(() => {
+    document.title = 'Mi biblioteca | BiblioFRT'
+  }, [])
 
-  // Datos del alumno que ingresó
   const alumno = alumnos.find((a) => a.id === usuario.alumnoId)
 
-  // Sus préstamos, separados por estado
   const misPrestamos = prestamos.filter((p) => p.alumnoId === usuario.alumnoId)
   const pendientes = misPrestamos.filter((p) => p.estado === 'Pendiente')
   const enPoder = misPrestamos.filter((p) => estaEnPoder(p))
   const devueltos = misPrestamos.filter((p) => p.estado === 'Devuelto')
   const vencidos = enPoder.filter((p) => estaVencido(p))
 
-  function buscarLibro(id) {
+  const buscarLibro = (id) => {
     return libros.find((libro) => libro.id === id)
   }
 
-  function puedeRenovar(prestamo) {
+  const puedeRenovar = (prestamo) => {
     return prestamo.estado === 'Activo' && !estaVencido(prestamo) && !prestamo.renovado
   }
 
-  function manejarCancelacion(prestamo) {
+  const manejarCancelacion = async (prestamo) => {
     const libro = buscarLibro(prestamo.libroId)
-    confirmar({
-      icono: 'warning',
-      titulo: '¿Cancelar la solicitud?',
-      texto: `Se libera el ejemplar de "${libro ? libro.titulo : 'el libro'}" para otra persona.`,
-      textoBoton: 'Cancelar solicitud',
-    }).then((respuesta) => {
-      if (respuesta.isConfirmed) {
-        cancelarSolicitud(prestamo.id)
-        avisarExito('Solicitud cancelada')
-      }
+    const respuesta = await Swal.fire({
+      icon: 'warning',
+      title: '¿Cancelar la solicitud?',
+      text: `Se libera el ejemplar de "${libro ? libro.titulo : 'el libro'}" para otra persona.`,
+      showCancelButton: true,
+      confirmButtonText: 'Cancelar solicitud',
+      cancelButtonText: 'Volver',
+    })
+    if (!respuesta.isConfirmed) return
+
+    cancelarSolicitud(prestamo.id)
+    Swal.fire({
+      icon: 'success',
+      title: 'Solicitud cancelada',
+      confirmButtonText: 'Entendido',
     })
   }
 
-  function manejarRenovacion(prestamo) {
-    confirmar({
-      titulo: '¿Renovar el préstamo?',
-      texto: 'La devolución se extiende 7 días. Cada préstamo se puede renovar una sola vez.',
-      textoBoton: 'Renovar',
-    }).then((respuesta) => {
-      if (!respuesta.isConfirmed) return
-
-      const resultado = renovarPrestamo(prestamo.id)
-      if (resultado.ok) {
-        informar('Préstamo renovado', `Nueva fecha de devolución: ${formatearFecha(resultado.nuevaFecha)}.`)
-      } else {
-        mostrarError('No se pudo renovar', resultado.mensaje)
-      }
+  const manejarRenovacion = async (prestamo) => {
+    const respuesta = await Swal.fire({
+      icon: 'question',
+      title: '¿Renovar el préstamo?',
+      text: 'La devolución se extiende 7 días. Cada préstamo se puede renovar una sola vez.',
+      showCancelButton: true,
+      confirmButtonText: 'Renovar',
+      cancelButtonText: 'Volver',
     })
+    if (!respuesta.isConfirmed) return
+
+    const resultado = renovarPrestamo(prestamo.id)
+    if (resultado.ok) {
+      Swal.fire({
+        icon: 'success',
+        title: 'Préstamo renovado',
+        text: `Nueva fecha de devolución: ${formatearFecha(resultado.nuevaFecha)}.`,
+        confirmButtonText: 'Entendido',
+      })
+    } else {
+      Swal.fire({
+        icon: 'error',
+        title: 'No se pudo renovar',
+        text: resultado.mensaje,
+        confirmButtonText: 'Entendido',
+      })
+    }
   }
 
   if (!alumno) {

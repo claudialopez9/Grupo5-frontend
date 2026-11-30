@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { Container, Spinner, Alert } from 'react-bootstrap'
+import Swal from 'sweetalert2'
 import AppNavbar from '../AppNavbar'
 import RutaProtegida from './RutaProtegida'
 import Inicio from '../../pages/Inicio'
@@ -29,34 +30,34 @@ import {
   leerRegistros,
 } from '../../utils/almacenamiento'
 
-// Rutas guarda el estado de toda la app (datos de la biblioteca y usuario logueado)
-// y se lo pasa por props a la navbar y a cada página.
-function Rutas() {
-  // ---------- Estado ----------
+const Rutas = () => {
   const [libros, setLibros] = useState([])
   const [alumnos, setAlumnos] = useState([])
   const [prestamos, setPrestamos] = useState([])
   const [usuarios, setUsuarios] = useState([])
-  const [usuario, setUsuario] = useState(() => leerGuardado(CLAVE_SESION))
+  const [usuario, setUsuario] = useState(leerGuardado(CLAVE_SESION))
+  const [libroElegidoId, setLibroElegidoId] = useState(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState(null)
 
-  // ---------- Efectos ----------
-
-  // 1) Una sola vez al abrir la app ([]): trae los JSON con Axios.
-  //    Si ya hubo cambios guardados en el navegador, usa esos en lugar de los originales
   useEffect(() => {
-    async function cargarDatos() {
+    const cargarDatos = async () => {
       try {
         const datos = await cargarDatosIniciales()
         const registros = leerRegistros()
-        setLibros(leerGuardado(CLAVE_LIBROS) ?? datos.libros)
+        setLibros(leerGuardado(CLAVE_LIBROS) || datos.libros)
         setAlumnos([...datos.alumnos, ...registros.alumnos])
-        setPrestamos(leerGuardado(CLAVE_PRESTAMOS) ?? datos.prestamos)
+        setPrestamos(leerGuardado(CLAVE_PRESTAMOS) || datos.prestamos)
         setUsuarios([...datos.usuarios, ...registros.usuarios])
-      } catch (err) {
-        console.error(err)
-        setError(`No se pudieron cargar los datos (${err.message})`)
+      } catch (errorSolicitud) {
+        console.error('Error al cargar los datos de la biblioteca:', errorSolicitud)
+        setError('No se pudieron cargar los datos de la biblioteca.')
+        Swal.fire({
+          icon: 'error',
+          title: 'No pudimos cargar los datos',
+          text: 'Recargá la página para intentarlo de nuevo.',
+          confirmButtonText: 'Entendido',
+        })
       } finally {
         setCargando(false)
       }
@@ -64,26 +65,20 @@ function Rutas() {
     cargarDatos()
   }, [])
 
-  // 2) Cada vez que cambian los préstamos, se guardan en el navegador
-  //    (espera a que termine la carga para no pisarlos con una lista vacía)
   useEffect(() => {
     if (!cargando) guardar(CLAVE_PRESTAMOS, prestamos)
   }, [prestamos, cargando])
 
-  // 3) Cada vez que cambian los libros, se guardan en el navegador
   useEffect(() => {
     if (!cargando) guardar(CLAVE_LIBROS, libros)
   }, [libros, cargando])
 
-  // ---------- Sesión ----------
-
-  function guardarSesion(sesion) {
+  const guardarSesion = (sesion) => {
     setUsuario(sesion)
     guardar(CLAVE_SESION, sesion)
   }
 
-  // Devuelve la sesión si el usuario y la contraseña coinciden, o null si no
-  function ingresar(nombreUsuario, password) {
+  const ingresar = (nombreUsuario, password) => {
     const encontrado = usuarios.find((u) => u.usuario === nombreUsuario.trim() && u.password === password)
     if (!encontrado) return null
 
@@ -93,13 +88,12 @@ function Rutas() {
     return sesion
   }
 
-  function salir() {
+  const salir = () => {
     setUsuario(null)
     borrar(CLAVE_SESION)
   }
 
-  // Crea el alumno y su usuario, y deja la sesión iniciada
-  function registrarse({ nombre, apellido, legajo, correo, carrera, password }) {
+  const registrarse = ({ nombre, apellido, legajo, correo, carrera, password }) => {
     if (usuarios.some((u) => u.usuario === legajo)) {
       return { ok: false, mensaje: 'Ya existe una cuenta con ese legajo. Probá ingresar.' }
     }
@@ -122,10 +116,7 @@ function Rutas() {
     return { ok: true, sesion }
   }
 
-  // ---------- Libros ----------
-
-  // Agrega un libro nuevo al catálogo (por ejemplo, uno encontrado en Open Library)
-  function agregarLibro({ titulo, autor, isbn, categoria, total }) {
+  const agregarLibro = ({ titulo, autor, isbn, categoria, total }) => {
     if (libros.some((libro) => libro.isbn === isbn)) {
       return { ok: false, mensaje: 'Ya hay un libro con ese ISBN en el catálogo.' }
     }
@@ -134,21 +125,15 @@ function Rutas() {
     return { ok: true, libro: nuevo }
   }
 
-  // Suma o resta ejemplares disponibles de un libro, sin pasar de 0 ni del total
-  function cambiarDisponibles(libroId, cambio) {
-    setLibros((anteriores) =>
-      anteriores.map((libro) =>
-        libro.id === libroId
-          ? { ...libro, disponibles: Math.min(Math.max(libro.disponibles + cambio, 0), libro.total) }
-          : libro
+  const cambiarDisponibles = (libroId, cambio) => {
+    setLibros((librosActuales) =>
+      librosActuales.map((libro) =>
+        libro.id === libroId ? { ...libro, disponibles: libro.disponibles + cambio } : libro
       )
     )
   }
 
-  // ---------- Préstamos ----------
-
-  // El alumno pide un libro desde la web: queda "Pendiente" y el ejemplar se reserva
-  function solicitarPrestamo(alumnoId, libroId) {
+  const solicitarPrestamo = (alumnoId, libroId) => {
     const problema = validarPrestamo(libros, prestamos, alumnoId, libroId)
     if (problema) return { ok: false, mensaje: problema }
 
@@ -166,8 +151,7 @@ function Rutas() {
     return { ok: true }
   }
 
-  // El bibliotecario entrega el libro pedido: pasa a "Activo" con devolución a 14 días
-  function entregarPrestamo(prestamoId) {
+  const entregarPrestamo = (prestamoId) => {
     const hoy = fechaHoy()
     setPrestamos(
       prestamos.map((p) =>
@@ -178,8 +162,7 @@ function Rutas() {
     )
   }
 
-  // Se cancela una solicitud que nunca se retiró: se borra y el ejemplar vuelve a estar disponible
-  function cancelarSolicitud(prestamoId) {
+  const cancelarSolicitud = (prestamoId) => {
     const prestamo = prestamos.find((p) => p.id === prestamoId)
     if (!prestamo || prestamo.estado !== 'Pendiente') return
 
@@ -187,8 +170,7 @@ function Rutas() {
     cambiarDisponibles(prestamo.libroId, 1)
   }
 
-  // Préstamo en el mostrador (sin pedido previo por la web): queda "Activo" directamente
-  function registrarPrestamoDirecto(alumnoId, libroId) {
+  const registrarPrestamoDirecto = (alumnoId, libroId) => {
     const problema = validarPrestamo(libros, prestamos, alumnoId, libroId)
     if (problema) return { ok: false, mensaje: problema }
 
@@ -207,8 +189,7 @@ function Rutas() {
     return { ok: true, prestamo: nuevo }
   }
 
-  // El alumno devuelve el libro: queda "Devuelto" y el ejemplar vuelve a estar disponible
-  function registrarDevolucion(prestamoId) {
+  const registrarDevolucion = (prestamoId) => {
     const prestamo = prestamos.find((p) => p.id === prestamoId)
     if (!prestamo || !estaEnPoder(prestamo)) return
 
@@ -218,8 +199,7 @@ function Rutas() {
     cambiarDisponibles(prestamo.libroId, 1)
   }
 
-  // El alumno extiende la devolución 7 días, una sola vez y si no está vencido
-  function renovarPrestamo(prestamoId) {
+  const renovarPrestamo = (prestamoId) => {
     const prestamo = prestamos.find((p) => p.id === prestamoId)
     if (!prestamo || prestamo.estado !== 'Activo') {
       return { ok: false, mensaje: 'Solo se pueden renovar préstamos activos.' }
@@ -238,17 +218,13 @@ function Rutas() {
     return { ok: true, nuevaFecha }
   }
 
-  // Borra los cambios guardados y vuelve a los datos originales de los JSON
-  function restablecerDatos() {
-    borrar(CLAVE_PRESTAMOS)
-    borrar(CLAVE_LIBROS)
-    window.location.reload()
+  const elegirLibro = (libroId) => {
+    setLibroElegidoId(libroId)
   }
 
-  // ---------- Qué se muestra ----------
+  const libroElegido = libros.find((libro) => libro.id === libroElegidoId)
 
-  // Mientras cargan los datos, o si fallaron, se muestra un aviso en lugar de las páginas
-  function contenido() {
+  const contenido = () => {
     if (cargando) {
       return (
         <div className="d-flex justify-content-center py-5 my-5">
@@ -278,10 +254,16 @@ function Rutas() {
         <Route
           path="/catalogo"
           element={
-            <Catalogo libros={libros} prestamos={prestamos} usuario={usuario} solicitarPrestamo={solicitarPrestamo} />
+            <Catalogo
+              libros={libros}
+              prestamos={prestamos}
+              usuario={usuario}
+              solicitarPrestamo={solicitarPrestamo}
+              elegirLibro={elegirLibro}
+            />
           }
         />
-        <Route path="/catalogo/:id" element={<LibroDetalle libros={libros} />} />
+        <Route path="/detalle" element={<LibroDetalle libro={libroElegido} />} />
         <Route path="/sobre-nosotros" element={<SobreNosotros />} />
         <Route path="/ingresar" element={<Ingresar usuario={usuario} ingresar={ingresar} />} />
         <Route path="/registrarse" element={<Registrarse usuario={usuario} registrarse={registrarse} />} />
@@ -299,7 +281,6 @@ function Rutas() {
                 cancelarSolicitud={cancelarSolicitud}
                 registrarDevolucion={registrarDevolucion}
                 registrarPrestamoDirecto={registrarPrestamoDirecto}
-                restablecerDatos={restablecerDatos}
               />
             </RutaProtegida>
           }
